@@ -49,9 +49,9 @@ This technique is called **RAG: Retrieval-Augmented Generation**.
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TD
-    Q["❓ Your question"] --> R["🔎 Retrieve relevant chunks"]
-    R --> P["📝 Build prompt from evidence"]
-    P --> A["🤖 AI answers from those chunks"]
+    Q["❓ Your<br/>question"] --> R["🔎 Find relevant<br/>text chunks"]
+    R --> P["📝 Build a prompt<br/>from evidence"]
+    P --> A["🤖 AI answers<br/>using those chunks"]
     A --> C["✅ Answer + citations"]
 ```
 
@@ -105,13 +105,13 @@ There are **three layers**. Think of a restaurant:
 %%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "12px"}}}%%
 flowchart TB
     subgraph Browser["🖥️ Browser"]
-        UI["📄 React app"]
-        ING["📦 File ingestion"]
+        UI["📄 React<br/>application"]
+        ING["📦 File<br/>ingestion"]
     end
 
     subgraph Node["⚙️ Node.js backend"]
-        API["HTTP API"]
-        RAG["🧠 RAG modules"]
+        API["HTTP<br/>API"]
+        RAG["🧠 Retrieval<br/>and answers"]
     end
 
     subgraph Cloud["☁️ Cloud"]
@@ -155,7 +155,7 @@ flowchart TB
 ### Workflow 1 · Adding a file (ingestion)
 
 ```mermaid
-%%{init: {"sequence": {"diagramMarginX": 10, "diagramMarginY": 15, "boxMargin": 8, "mirrorActors": false}, "themeVariables": {"fontSize": "11px"}}}%%
+%%{init: {"sequence": {"diagramMarginX": 8, "diagramMarginY": 12, "boxMargin": 6, "mirrorActors": false}, "themeVariables": {"fontSize": "11px"}}}%%
 sequenceDiagram
     autonumber
     actor You
@@ -164,23 +164,23 @@ sequenceDiagram
     participant G as Gemini
     participant DB as Supabase
 
-    You->>FE: Select files, folder, or ZIP
-    FE->>FE: Check file type and signature
+    You->>FE: Choose files, folder, or ZIP
+    FE->>FE: Check file type
     alt File is a ZIP
-        FE->>FE: Safely unpack archive
+        FE->>FE: Safely unpack ZIP
     end
-    FE->>FE: Extract text and locations
+    FE->>FE: Extract text details
     FE->>FE: Split text into chunks
-    FE->>BE: Send source details and text chunks
-    BE->>DB: Create source (processing)
+    FE->>BE: Send chunks and details
+    BE->>DB: Create source row
     opt Spreadsheet or CSV
-        BE->>DB: Save structured rows
+        BE->>DB: Save table rows
     end
-    BE->>G: Create chunk embeddings
+    BE->>G: Create embeddings
     G-->>BE: Return vectors
     BE->>DB: Save chunks and vectors
     BE->>DB: Mark source indexed
-    BE-->>FE: Return source ID and totals
+    BE-->>FE: Return ID and counts
     FE->>DB: Update job and links
     FE-->>You: ✅ Show completion
 ```
@@ -205,22 +205,22 @@ sequenceDiagram
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TD
-    A["🔗 Enter a web address"] --> B{"Public HTTP or HTTPS URL?"}
-    B -- No --> X["❌ Reject with clear error"]
-    B -- Yes --> C["Download page<br/>15-second timeout"]
+    A["🔗 Enter a<br/>web address"] --> B{"Public<br/>HTTP or HTTPS?"}
+    B -- No --> X["❌ Reject URL<br/>with an error"]
+    B -- Yes --> C["Download page<br/>15-second limit"]
     C --> D{"HTTP OK?"}
     D -- No --> X
-    D -- Yes --> E["Remove page clutter<br/>keep title and readable text"]
-    E --> F{"At least 30 text characters?"}
+    D -- Yes --> E["Remove clutter<br/>keep title and text"]
+    E --> F{"At least 30<br/>text characters?"}
     F -- No --> X
-    F -- Yes --> G["Split text into<br/>~1,800-character chunks"]
+    F -- Yes --> G["Split into chunks<br/>about 1,800 chars"]
     G --> H["Embed, store,<br/>and mark indexed"]
 ```
 
 ### Workflow 3 · Asking a question (the heart of RAG)
 
 ```mermaid
-%%{init: {"sequence": {"diagramMarginX": 10, "diagramMarginY": 15, "boxMargin": 8, "mirrorActors": false}, "themeVariables": {"fontSize": "11px"}}}%%
+%%{init: {"sequence": {"diagramMarginX": 8, "diagramMarginY": 12, "boxMargin": 6, "mirrorActors": false}, "themeVariables": {"fontSize": "11px"}}}%%
 sequenceDiagram
     autonumber
     actor You
@@ -229,22 +229,22 @@ sequenceDiagram
     participant G as Gemini
     participant DB as Supabase
 
-    You->>FE: Ask about selected datasets
+    You->>FE: Ask a question
     FE->>BE: Send question and history
     BE->>G: Embed question
     G-->>BE: Return query vector
-    BE->>BE: Extract search keywords
+    BE->>BE: Extract keywords
     par For each selected dataset
-        BE->>DB: Search meaning and keywords
+        BE->>DB: Search meaning and words
     and
         BE->>DB: Search exact phrases
     end
-    DB-->>BE: Return ranked text chunks
+    DB-->>BE: Return ranked chunks
     BE->>DB: Load nearby chunks and sources
-    BE->>BE: Build evidence prompt with chat history
+    BE->>BE: Build evidence prompt
     BE->>G: Generate grounded answer
-    G-->>BE: Return answer with citations
-    BE-->>FE: Send answer and source links
+    G-->>BE: Return answer and citations
+    BE-->>FE: Send answer and sources
     FE-->>You: Show answer and citations
 ```
 
@@ -253,18 +253,15 @@ sequenceDiagram
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TD
-    Q["Question"] --> E{"Can Gemini create an embedding?"}
-    E -- Yes --> V["Search by meaning"]
-    E -- No --> K0["Use keyword search only"]
-    Q --> K["Search matching keywords"]
-    V --> F["⚖️ Combine search rankings"]
+    Q["❓ User question"] --> V["Meaning search<br/>(when available)"]
+    Q --> K["Keyword search<br/>(always used)"]
+    V --> F["⚖️ Combine ranked<br/>search results"]
     K --> F
-    K0 --> F
-    F --> T["Top 28 chunks"]
-    T --> N["➕ Add nearby chunks<br/>for the top 6 results"]
-    N --> Z{"Any results?"}
-    Z -- No --> FB["Use up to 10 dataset chunks"]
-    Z -- Yes --> P["Build evidence prompt<br/>(up to 65,000 characters)"]
+    F --> T["Keep the top<br/>28 chunks"]
+    T --> N["➕ Add nearby text<br/>for the top 6"]
+    N --> Z{"Evidence found?"}
+    Z -- No --> FB["Use up to 10<br/>sample chunks"]
+    Z -- Yes --> P["Build prompt from<br/>up to 65,000 chars"]
     FB --> P
 ```
 
@@ -303,13 +300,13 @@ The prompt sent to Gemini contains:
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TD
-    A["Problem"] --> B{"Which one?"}
-    B -->|"File cannot be parsed"| C["Log error<br/>continue other files"]
-    B -->|"Embedding fails"| D["Save chunks<br/>keyword search still works"]
-    B -->|"Gemini is busy"| E["Try the next model"]
-    B -->|"Question embedding fails"| F["Use keyword search only"]
-    B -->|"No matches"| G["Use sample chunks<br/>state when evidence is missing"]
-    B -->|"Unsupported file"| H["Mark unsupported<br/>and skip"]
+    A["⚠️ Problem"] --> B{"What failed?"}
+    B -->|"File parsing"| C["Log the error<br/>continue other files"]
+    B -->|"Chunk embedding"| D["Save chunks<br/>keep keyword search"]
+    B -->|"Gemini is busy"| E["Try another model"]
+    B -->|"Question embedding"| F["Search by keywords"]
+    B -->|"No matches"| G["Use sample chunks<br/>note missing evidence"]
+    B -->|"Unsupported file"| H["Mark unsupported<br/>and skip it"]
 ```
 
 ---
@@ -525,10 +522,10 @@ Check the backend is healthy: open <http://127.0.0.1:8787/api/health>. You shoul
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TD
-    A["1️⃣ Create a knowledge base<br/>/knowledge-bases/new"] --> B["2️⃣ Upload a file or link<br/>/upload"]
-    B --> C["3️⃣ Wait for indexing<br/>/history"]
-    C --> D["4️⃣ Open Chat<br/>select a dataset"]
-    D --> E["5️⃣ Ask a question<br/>open a citation"]
+    A["1️⃣ Create a knowledge base"] --> B["2️⃣ Upload a file<br/>or add a link"]
+    B --> C["3️⃣ Wait for indexing"]
+    C --> D["4️⃣ Open Chat<br/>and select a dataset"]
+    D --> E["5️⃣ Ask a question<br/>and view citations"]
 ```
 
 <details>
