@@ -102,30 +102,30 @@ There are **three layers**. Think of a restaurant:
 | **Cloud services** | Suppliers and the pantry | **Supabase** (database) and **Google Gemini** (AI) |
 
 ```mermaid
-%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "12px"}}}%%
 flowchart TB
-    subgraph Browser["🖥️ Your browser · React + Vite · port 5173"]
-        UI["📄 Pages<br/>Chat · Upload · Library<br/>Dashboard · History · Analytics"]
-        ING["📦 Ingestion<br/>detect → unzip → parse → chunk"]
+    subgraph Browser["🖥️ Browser · React · Vite"]
+        UI["📄 App pages"]
+        ING["📦 Ingestion pipeline"]
     end
 
-    subgraph Node["⚙️ Node backend · port 8787"]
-        API["HTTP API<br/>ingest · links · chat · embed · health"]
-        RAG["🧠 RAG modules<br/>ingest · search · Gemini"]
+    subgraph Node["⚙️ Node backend"]
+        API["HTTP API"]
+        RAG["🧠 RAG modules"]
     end
 
     subgraph Cloud["☁️ Cloud services"]
-        DB[("🗄️ Supabase Postgres<br/>vectors + full-text search")]
-        GEM["✨ Google Gemini<br/>embeddings + answers"]
+        DB[("🗄️ Supabase")]
+        GEM["✨ Gemini"]
     end
 
     UI --> ING
-    ING -->|"chunks (JSON)"| API
-    UI -->|"questions"| API
+    ING --> API
+    UI --> API
     API --> RAG
-    RAG -->|"embed text / write answers"| GEM
-    RAG -->|"store & search chunks"| DB
-    UI -.->|"reads lists and settings directly"| DB
+    RAG --> GEM
+    RAG --> DB
+    UI -.-> DB
 ```
 
 **Why is the API key safe?** Your Gemini key lives **only on the Node backend**. The browser never sees it; it just calls `/api/...`, and Vite forwards those calls to the backend during development.
