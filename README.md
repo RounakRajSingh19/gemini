@@ -47,9 +47,10 @@ This technique is called **RAG: Retrieval-Augmented Generation**.
 **The fix:** Don't ask the AI to remember. Instead, *look up* the relevant text first, then hand it to the AI and say: "answer **only** from this."
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart LR
-    Q["❓ Your question"] --> R["🔎 Retrieve the best matching pieces of your documents"]
-    R --> P["📝 Build a prompt: rules + pieces + question"]
+    Q["❓ Your question"] --> R["🔎 Retrieve<br/>matching chunks"]
+    R --> P["📝 Build prompt<br/>rules + evidence"]
     P --> A["🤖 AI writes an answer using ONLY those pieces"]
     A --> C["✅ Answer + citations"]
 ```
@@ -101,20 +102,21 @@ There are **three layers**. Think of a restaurant:
 | **Cloud services** | Suppliers and the pantry | **Supabase** (database) and **Google Gemini** (AI) |
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TB
     subgraph Browser["🖥️ Your browser · React + Vite · port 5173"]
-        UI["Pages: Chat, Upload, Library, Dashboard, History, Analytics, Settings"]
-        ING["📦 Ingestion engine<br/>detect → unzip → parse → chunk"]
+        UI["📄 Pages<br/>Chat · Upload · Library<br/>Dashboard · History · Analytics"]
+        ING["📦 Ingestion<br/>detect → unzip → parse → chunk"]
     end
 
     subgraph Node["⚙️ Node backend · port 8787"]
-        API["HTTP API<br/>/api/ingest · /api/ingest-url · /api/rag/chat · /api/embed · /api/health"]
-        RAG["🧠 ai-rag modules<br/>ingest · link_ingest · search_and_answer · gemini"]
+        API["HTTP API<br/>ingest · links · chat · embed · health"]
+        RAG["🧠 RAG modules<br/>ingest · search · Gemini"]
     end
 
     subgraph Cloud["☁️ Cloud services"]
-        DB[("🗄️ Supabase Postgres<br/>pgvector + full-text search")]
-        GEM["✨ Google Gemini<br/>embeddings + answer generation"]
+        DB[("🗄️ Supabase Postgres<br/>vectors + full-text search")]
+        GEM["✨ Google Gemini<br/>embeddings + answers"]
     end
 
     UI --> ING
@@ -153,6 +155,7 @@ flowchart TB
 ### Workflow 1 · Adding a file (ingestion)
 
 ```mermaid
+%%{init: {"sequence": {"diagramMarginX": 20, "diagramMarginY": 20, "boxMargin": 10, "mirrorActors": false, "width": 180}, "themeVariables": {"fontSize": "13px"}}}%%
 sequenceDiagram
     autonumber
     actor You
@@ -200,17 +203,18 @@ sequenceDiagram
 ### Workflow 2 · Adding a web link
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TD
     A["🔗 You paste a URL"] --> B{"Is it http/https and a public address?"}
-    B -- "No: localhost, 10.x, 192.168.x, 169.254.x, .local" --> X["❌ Rejected with a clear error"]
-    B -- Yes --> C["Download page (15 s timeout)"]
+    B -- "No: localhost or private network" --> X["❌ Rejected<br/>with a clear error"]
+    B -- Yes --> C["Download page<br/>15-second timeout"]
     C --> D{"HTTP OK?"}
     D -- No --> X
     D -- Yes --> E["Remove scripts, styles, comments, tags<br/>keep the title and readable text"]
     E --> F{"At least 30 characters of text?"}
     F -- No --> X
     F -- Yes --> G["Group paragraphs into ~1,800-character chunks"]
-    G --> H["Same pipeline as files: embed → store → mark indexed"]
+    G --> H["Embed → store<br/>mark indexed"]
 ```
 
 ### Workflow 3 · Asking a question (the heart of RAG)
@@ -224,8 +228,8 @@ sequenceDiagram
     participant G as Gemini
     participant DB as Supabase
 
-    You->>FE: "What are the late payment terms?" (picks 1+ datasets)
-    FE->>BE: POST /api/rag/chat {kb_ids, question, history}
+    You->>FE: Ask a question and select datasets
+    FE->>BE: POST /api/rag/chat
     BE->>G: Embed the question (RETRIEVAL_QUERY)
     G-->>BE: 768-number vector
     BE->>BE: Build a keyword query (drop filler words)
@@ -237,7 +241,7 @@ sequenceDiagram
     DB-->>BE: Ranked chunks
     BE->>DB: Fetch neighbour chunks (before/after top hits)
     BE->>DB: Load source names + dataset inventory
-    BE->>BE: Assemble prompt (rules + evidence + last 6 messages + question)
+    BE->>BE: Assemble prompt with evidence and recent history
     BE->>G: generateContent (temperature 0.2)
     G-->>BE: Markdown answer with [Source: …] tags
     BE-->>FE: answer + citations + mode + model used
@@ -247,16 +251,17 @@ sequenceDiagram
 #### 🔬 Zoom in: how the best chunks are chosen
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart TD
     Q["Question"] --> E{"Gemini key set and embedding works?"}
     E -- Yes --> V["Semantic search<br/>closest vectors by cosine distance"]
     E -- No --> K0["Keyword-only mode"]
-    Q --> K["Keyword search<br/>Postgres full-text, ranked with ts_rank_cd"]
+    Q --> K["Keyword search<br/>Postgres full-text ranking"]
     V --> F["⚖️ RRF fusion"]
     K --> F
     K0 --> F
     F --> T["Top 28 chunks"]
-    T --> N["➕ Add the chunk before and after the top 6 hits<br/>so answers aren't cut mid-section"]
+    T --> N["➕ Add neighbouring chunks<br/>for the top 6 hits"]
     N --> Z{"Anything found?"}
     Z -- No --> FB["Fallback: use 10 sample chunks from the dataset"]
     Z -- Yes --> P["Build prompt (max 65,000 characters of evidence)"]
@@ -296,10 +301,11 @@ The prompt sent to Gemini contains:
 ### Workflow 4 · What happens when things go wrong?
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart LR
     A["Problem"] --> B{"Which one?"}
-    B -->|"One file can't be parsed"| C["Logged in ingestion_errors<br/>other files continue<br/>job = partially_completed"]
-    B -->|"Embedding fails"| D["Chunks saved without vectors<br/>keyword search still works"]
+    B -->|"One file can't be parsed"| C["Log in ingestion_errors<br/>continue other files<br/>job = partially_completed"]
+    B -->|"Embedding fails"| D["Save chunks without vectors<br/>keyword search still works"]
     B -->|"Gemini model overloaded"| E["Automatically try next model"]
     B -->|"Question embedding fails"| F["Answer using keyword search only<br/>mode_used = keyword"]
     B -->|"Nothing matches"| G["Fallback sample chunks<br/>AI told to say if evidence is missing"]
@@ -517,11 +523,12 @@ Check the backend is healthy: open <http://127.0.0.1:8787/api/health>. You shoul
 ### 6 · Your first 5 minutes
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "14px"}}}%%
 flowchart LR
-    A["1️⃣ Create a Knowledge Base<br/>/knowledge-bases/new"] --> B["2️⃣ Upload a file or paste a link<br/>/upload"]
+    A["1️⃣ Create Knowledge Base<br/>/knowledge-bases/new"] --> B["2️⃣ Upload file or link<br/>/upload"]
     B --> C["3️⃣ Wait for ✅ indexed<br/>/history"]
-    C --> D["4️⃣ Open Chat and select your dataset<br/>/chat"]
-    D --> E["5️⃣ Ask a question and click a citation"]
+    C --> D["4️⃣ Open Chat<br/>select dataset"]
+    D --> E["5️⃣ Ask and click a citation"]
 ```
 
 <details>
