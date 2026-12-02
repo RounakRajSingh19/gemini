@@ -1,0 +1,186 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 215 28% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 28% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 28% 12%;
+    --primary: 199 89% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 32% 94%;
+    --secondary-foreground: 215 28% 15%;
+    --muted: 214 32% 95%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 199 89% 40%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 68% 34%;
+    --warning: 38 92% 44%;
+    --border: 214 25% 88%;
+    --input: 214 25% 84%;
+    --ring: 199 89% 40%;
+    --chart-1: 199 89% 40%;
+    --chart-2: 152 68% 34%;
+    --chart-3: 38 92% 44%;
+    --chart-4: 210 60% 55%;
+    --chart-5: 0 72% 51%;
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    --background: 220 24% 7%;
+    --foreground: 210 20% 96%;
+    --card: 220 22% 10%;
+    --card-foreground: 210 20% 96%;
+    --popover: 220 22% 10%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 199 92% 52%;
+    --primary-foreground: 220 30% 8%;
+    --secondary: 218 18% 16%;
+    --secondary-foreground: 210 20% 92%;
+    --muted: 218 18% 14%;
+    --muted-foreground: 215 14% 62%;
+    --accent: 199 92% 52%;
+    --accent-foreground: 220 30% 8%;
+    --destructive: 0 74% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 60% 42%;
+    --warning: 38 92% 52%;
+    --border: 218 16% 18%;
+    --input: 218 16% 24%;
+    --ring: 199 92% 52%;
+    --chart-1: 199 92% 52%;
+    --chart-2: 152 60% 42%;
+    --chart-3: 38 92% 52%;
+    --chart-4: 210 70% 62%;
+    --chart-5: 0 74% 56%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary via-cyan-500 to-primary bg-clip-text text-transparent;
+  }
+
+  .glow-sm {
+    box-shadow: 0 0 24px -6px hsl(var(--primary) / 0.4);
+  }
+
+  .animate-in-up {
+    animation: in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes in-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-pulse-dot {
+    animation: pulse-dot 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.4;
+      transform: scale(0.75);
+    }
+  }
+
+  .animate-orbit-ellipse {
+    animation: orbit-spin 7s linear infinite;
+    transform-origin: 24px 24px;
+  }
+
+  @keyframes orbit-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.25);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.4);
+}
+
+/* Markdown answer styling */
+.md-answer h1, .md-answer h2, .md-answer h3 {
+  @apply font-semibold tracking-tight mt-4 mb-2;
+}
+.md-answer h1 { @apply text-lg; }
+.md-answer h2 { @apply text-base; }
+.md-answer h3 { @apply text-sm; }
+.md-answer p { @apply my-2 leading-relaxed; }
+.md-answer ul, .md-answer ol { @apply my-2 pl-5 space-y-1; }
+.md-answer ul { @apply list-disc; }
+.md-answer ol { @apply list-decimal; }
+.md-answer code {
+  @apply font-mono text-xs px-1 py-0.5 rounded bg-muted border border-border;
+}
+.md-answer pre {
+  @apply my-3 p-3 rounded-lg bg-muted border border-border overflow-x-auto;
+}
+.md-answer pre code {
+  @apply bg-transparent border-0 p-0;
+}
+.md-answer blockquote {
+  @apply border-l-2 border-primary/40 pl-3 my-2 italic text-muted-foreground;
+}
+.md-answer a { @apply text-primary hover:underline; }
+.md-answer table { @apply my-3 w-full text-xs; }
+.md-answer th { @apply border border-border px-2 py-1 text-left font-medium bg-muted; }
+.md-answer td { @apply border border-border px-2 py-1; }
